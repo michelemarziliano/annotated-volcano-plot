@@ -5,6 +5,7 @@ annotated_volcano_plot <- function(
   cutoff_padj = 0.05, # numeric adjusted p-value threshold
   deg_list = NULL, # optional character vector specifying genes to classify as DE instead of using cutoffs
   genes_to_label = NULL, # optional character vector of gene IDs to label on the plot
+  force_repulsion = 1, # numeric value controlling the repulsion force for labels (passed to ggrepel::geom_label_repel)
   col_up_genes, # color for up-regulated genes (any valid R color)
   col_down_genes, # color for down-regulated genes (any valid R color)
   col_other_genes, # color for non-significant genes (any valid R color)
@@ -14,6 +15,7 @@ annotated_volcano_plot <- function(
   xlim_range = NULL, # optional numeric vector of length 2 to set x-axis limits with clipping at boundaries
   width_in = 8, # numeric width (in inches) used when saving the plot
   height_in = 8, # numeric height (in inches) used when saving the plot
+  resolution_dpi = 300, # numeric resolution (in dpi) used when saving the plot
   show_legend = TRUE # logical; if TRUE show legend, if FALSE hide legend
 ) {
   # basic input checks
@@ -231,6 +233,7 @@ annotated_volcano_plot <- function(
         aes(label = gene),
         size = 3,
         max.overlaps = Inf,
+        force = force_repulsion,
         box.padding = 0.5,
         point.padding = 0.3,
         show.legend = FALSE,
@@ -248,7 +251,14 @@ annotated_volcano_plot <- function(
 
   # save to file if file_path is provided
   if (!is.null(file_path)) {
-    ggsave(file_path, plot = p, width = width_in, height = height_in)
+    if (grepl("\\.tiff", file_path)) {
+      ggsave(file_path,
+        plot = p, width = width_in, height = height_in,
+        device = ragg::agg_tiff, compression = "lzw", dpi = resolution_dpi
+      )
+    } else {
+      ggsave(file_path, plot = p, width = width_in, height = height_in, dpi = resolution_dpi)
+    }
   } else {
     print(p)
   }
